@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: tweet_db
+    environment:
+      POSTGRES_DB: tweetdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - tweet_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: tweet_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - tweet_network
+
+  backend:
+    build: ./backend
+    container_name: tweet_backend
+    environment:
+      - DEBUG=False
+      - SECRET_KEY=django-insecure-prod-key-for-social-tweet-application-1234
+      - ALLOWED_HOSTS=backend,localhost,127.0.0.1,frontend
+      - DB_NAME=tweetdb
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_HOST=db
+      - DB_PORT=5432
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+    volumes:
+      - backend_media:/app/media
+      - backend_static:/app/staticfiles
+    depends_on:
+      - db
+      - redis
+    ports:
+      - "8000:8000"
+    networks:
+      - tweet_network
+
+  celery_worker:
+    build: ./backend
+    container_name: tweet_celery_worker
+    command: celery -A config worker --loglevel=info
+    environment:
+      - DB_NAME=tweetdb
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_HOST=db
+      - DB_PORT=5432
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+    depends_on:
+      - db
+      - redis
+    networks:
+      - tweet_network
+
+  celery_beat:
+    build: ./backend
+    container_name: tweet_celery_beat
+    command: celery -A config beat --loglevel=info
+    environment:
+      - DB_NAME=tweetdb
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_HOST=db
+      - DB_PORT=5432
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+    depends_on:
+      - db
+      - redis
+    networks:
+      - tweet_network
+
+  frontend:
+    build: ./frontend
+    container_name: tweet_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - tweet_network
+
+volumes:
+  postgres_data:
+  backend_media:
+  backend_static:
+
+networks:
+  tweet_network:
+    driver: bridge
