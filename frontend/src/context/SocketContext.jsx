@@ -21,8 +21,9 @@ export const SocketProvider = ({ children }) => {
     }
 
     const token = localStorage.getItem('access_token');
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${window.location.host}/ws/notifications/?token=${token}`;
+    const wsProtocol = import.meta.env.VITE_WS_PROTOCOL || (window.location.protocol === 'https:' ? 'wss:' : 'ws:');
+    const wsHost = import.meta.env.VITE_WS_BASE_URL || window.location.host;
+    const wsUrl = `${wsProtocol}//${wsHost}/ws/notifications/?token=${token}`;
 
     const ws = new WebSocket(wsUrl);
 
@@ -80,8 +81,9 @@ export const SocketProvider = ({ children }) => {
     }
 
     const token = localStorage.getItem('access_token');
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${window.location.host}/ws/chat/${conversationId}/?token=${token}`;
+    const wsProtocol = import.meta.env.VITE_WS_PROTOCOL || (window.location.protocol === 'https:' ? 'wss:' : 'ws:');
+    const wsHost = import.meta.env.VITE_WS_BASE_URL || window.location.host;
+    const wsUrl = `${wsProtocol}//${wsHost}/ws/chat/${conversationId}/?token=${token}`;
     const ws = new WebSocket(wsUrl);
 
     ws.onopen = () => {

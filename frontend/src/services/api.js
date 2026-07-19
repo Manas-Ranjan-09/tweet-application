@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+const apiBaseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+
 const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: apiBaseURL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -33,7 +35,7 @@ api.interceptors.response.use(
       if (refreshToken) {
         try {
           // Attempt to refresh token
-          const response = await axios.post('/api/v1/auth/token/refresh/', {
+          const response = await axios.post(`${apiBaseURL}/auth/token/refresh/`, {
             refresh: refreshToken,
           });
           
